@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Облік випусків сайту «Judex»: яку версію опубліковано, що можна відновлювати — ПРОЄКТ, не активовано.
-Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6.1, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
+Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6.2, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
 
 Жодне рішення не спирається на хеш із самого пакета. Два незалежні записи:
   - розгортання середовища github-pages: GitHub створює його для завдання, яке пройшло затвердження; в адресі середовища —
@@ -30,7 +30,7 @@ def gh(*a, nema=False):
     if r.returncode:
         if nema and "404" in r.stderr:
             return None
-        raise Stop("GitHub не відповів на запит: " + " ".join(a[:2])[:120])
+        raise Stop("GitHub відхилив запит " + " ".join(a[:2])[:120] + ": " + " ".join(r.stderr.split())[:300])
     return r.stdout
 
 
@@ -84,7 +84,7 @@ def dozvolenyi(tag):
     if z["status"] != "dozvoleno":
         raise Stop(f"{tag}: випуск відкликано")
     r = [x for x in relizy() if x["tag_name"] == tag]
-    if len(r) != 1 or z["repo"] != REPO or str(z["release_id"]) != str(r[0]["id"]) or z["revizia"] != r[0]["target_commitish"] \
+    if len(r) != 1 or z["repo"] != REPO or str(z["release_id"]) != str(r[0]["id"]) or f"Ревізія: {z['revizia']}" not in (r[0].get("body") or "").splitlines() \
             or str(z["zapusk"]) != tag.split("-")[1]:
         raise Stop(f"{tag}: запис реєстру не відповідає Release")
     return z
@@ -185,7 +185,7 @@ def zapys(a):
     tag = f"{a.typ}-{run}-{spr}"
     b = open(a.pasport, "rb").read()
     opys = {"baza": "Прийнята чинна версія", "vypusk": "Перевірений і розгорнутий пакет", "vidkat": f"Відновлено {a.dzherelo}"}[a.typ]
-    gh("release", "create", tag, a.arkhiv, a.pasport, "--prerelease", "--target", a.revizia, "--title", tag, "--notes", opys)
+    gh("release", "create", tag, a.arkhiv, a.pasport, "--prerelease", "--title", tag, "--notes", f"{opys}\n\nРевізія: {a.revizia}")   # без --target: ревізія може мати іншу версію процесу
     for _ in range(6):                              # перелік Releases може оновитися із запізненням
         r = [x for x in relizy() if x["tag_name"] == tag]
         if r:
