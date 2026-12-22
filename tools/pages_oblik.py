@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Облік випусків сайту «Judex»: яку версію опубліковано, що можна відновлювати — ПРОЄКТ, не активовано.
-Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
+Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6.1, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
 
 Жодне рішення не спирається на хеш із самого пакета. Два незалежні записи:
   - розгортання середовища github-pages: GitHub створює його для завдання, яке пройшло затвердження; в адресі середовища —
@@ -121,13 +121,13 @@ def tsil(a):
 
 
 def rozghortannia():
-    """Останнє успішне розгортання github-pages: (run_id, SHA паспорта); без міток — (None, None); немає — None."""
+    """Останнє успішне розгортання github-pages: (run_id, SHA паспорта, ревізія); без міток — (None, None, ревізія); немає — None."""
     for d in sorted(api("deployments?environment=github-pages&per_page=100", storinky=True), key=lambda x: x["id"], reverse=True):
         st = [s for s in api(f"deployments/{d['id']}/statuses?per_page=100", storinky=True) if s["state"] == "success"]
         if st:
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(st[0].get("environment_url") or "").query)
             v, p = q.get("vypusk", [""])[0], q.get("pasport", [""])[0]
-            return (v, p) if v.isdigit() and HEX.fullmatch(p) else (None, None)
+            return (v, p, d["sha"]) if v.isdigit() and HEX.fullmatch(p) else (None, None, d["sha"])
     return None
 
 
@@ -137,9 +137,9 @@ def persha(a):
     r = rozghortannia()
     if r and r[0]:
         raise Stop("вже є випуск, розгорнутий цим процесом; перша база не потрібна")
-    b = api("pages/builds/latest")
-    if b["status"] != "built" or b["commit"] != a.sha:
-        raise Stop("Pages опублікував іншу ревізію, ніж названо")
+    # не pages/builds/latest: на judex-test 22.12.2026 цей запит не назвав ревізії, яку Pages справді розгорнув після скасованої збірки
+    if not r or r[2] != a.sha:
+        raise Stop(f"Pages опублікував іншу ревізію, ніж названо ({(r or [None] * 3)[2]})")
     print("ПЕРША БАЗА: Pages опублікував саме цю ревізію")
 
 

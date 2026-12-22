@@ -13,7 +13,8 @@ VARS = {"KHAB_REV": rev(HUB), "SDI_REV": rev(SDI)}
 (T / "stan").mkdir(); ST = T / "stan"
 def zap(n, x): (ST / n).write_text(json.dumps(x))
 def cht(n): return json.loads((ST / n).read_text())
-zap("deploy.json", []); zap("pages.json", {"build_type": "legacy", "html_url": "URL"}); zap("build.json", {"status": "built", "commit": MAIN})
+LEG = [{"id": 1, "sha": "1" * 40, "statuses": [{"state": "error", "environment_url": ""}]}, {"id": 2, "sha": MAIN, "statuses": [{"state": "success", "environment_url": "URL"}, {"state": "in_progress", "environment_url": ""}]}]   # перша збірка скасована — як на judex-test
+zap("deploy.json", LEG); zap("pages.json", {"build_type": "legacy", "html_url": "URL"}); 
 OK_ENV = {"protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}]}
 zap("env.json", {"github-pages": OK_ENV, "persha-baza": OK_ENV})
 (T / "bin/gh").write_text(f'''#!/usr/bin/env python3
@@ -26,11 +27,10 @@ def nema(): sys.exit("gh: Not Found (HTTP 404)")
 if a[0]=="api":
     p=a[-1]; sl="--slurp" in a; assert p.startswith("repos/em/em/"),p; p=p[12:].split("?")[0].split("/")
     if p==["releases"]: x=[json.loads((d/".meta").read_text()) for d in sorted(R.iterdir(),reverse=True)]
-    elif p==["deployments"]: x=[{{"id":d["id"]}} for d in j("deploy.json")]
+    elif p==["deployments"]: x=[{{"id":d["id"],"sha":d["sha"]}} for d in j("deploy.json")]
     elif p[0]=="deployments": x=[d["statuses"] for d in j("deploy.json") if d["id"]==int(p[1])][0]
     elif p[0]=="environments": x=j("env.json").get(p[1]) or nema()
     elif p==["pages"]: x=j("pages.json") or nema()
-    elif p==["pages","builds","latest"]: x=j("build.json")
     else: nema()
     print(json.dumps([x[i:i+2] for i in range(0,len(x),2)] or [[]] if sl else x)); sys.exit()
 assert a[0]=="release"
@@ -117,7 +117,7 @@ def zapusk(dija="", sha="", tag="", podija=None, mizh=None, deploy=None, pislia_
             except Exception as e:
                 stan[jn] = "СТОП"; zhurnal.append(f"{jn} / {nazva}: {str(e)[:230]}"); break
         if isinstance(j.get("environment"), dict):
-            zap("deploy.json", cht("deploy.json") + [{"id": nomer[0], "statuses": [{"state": "success" if stan[jn] == "ok" else "failure", "environment_url": pidst(j["environment"]["url"], ctx)}]}])
+            zap("deploy.json", cht("deploy.json") + [{"id": nomer[0], "sha": KSHA, "statuses": [{"state": "success" if stan[jn] == "ok" else "failure", "environment_url": pidst(j["environment"]["url"], ctx)}]}])
         for k, v in (j.get("outputs") or {}).items(): ctx[f"needs.{jn}.outputs.{k}"] = pidst(v, ctx) if stan[jn] == "ok" else ""
         if pislia_zavdannia: pislia_zavdannia(jn, run)
         shutil.rmtree(d, ignore_errors=True)
@@ -159,7 +159,7 @@ P = cht("pages.json")
 s, z = zapusk(); t(N(), "Pages ще публікує з гілки — випуск зупинено", osnova(s) == NEP, s, z, "публікує з гілки")
 s, z = zapusk("persha_baza", sha="main"); t(N(), "persha_baza з неповним SHA", s["persha_baza"] == "СТОП" and not tegy(), s, z)
 zap("env.json", {"github-pages": OK_ENV, "persha-baza": {"protection_rules": []}}); s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza без обов'язкового затвердження", s["persha_baza"] == "СТОП", s, z, "немає обов'язкового затвердження"); zap("env.json", {"github-pages": OK_ENV, "persha-baza": OK_ENV})
-zap("build.json", {"status": "built", "commit": "0" * 40}); s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza: Pages опублікував іншу ревізію", s["persha_baza"] == "СТОП", s, z, "іншу ревізію"); zap("build.json", {"status": "built", "commit": MAIN})
+zap("deploy.json", LEG[:1] + [{**LEG[1], "sha": "0" * 40}]); s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza: Pages опублікував іншу ревізію", s["persha_baza"] == "СТОП", s, z, "іншу ревізію"); zap("deploy.json", LEG[:1]); s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza: успішного розгортання ще не було", s["persha_baza"] == "СТОП", s, z, "іншу ревізію"); zap("deploy.json", LEG)
 b = (WWW / "index.html").read_bytes(); (WWW / "index.html").write_bytes(b + b" "); s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza: JSON ті самі, сторінка інша", s["persha_baza"] == "СТОП", s, z, "index.html"); (WWW / "index.html").write_bytes(b)
 s, z = zapusk("persha_baza", vidkhyleno=True, sha=MAIN); t(N(), "persha_baza: власник відхилив", not tegy(), s, z)
 s, z = zapusk("persha_baza", sha=MAIN); t(N(), "persha_baza прийнято", s["persha_baza"] == "ok" and len(tegy()) == 1 and vidb() == v0, s, z); B0 = riadok(); b0 = B0["tag"]
