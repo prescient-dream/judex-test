@@ -39,7 +39,7 @@ if a[1]=="create":
     d=R/a[2]
     if d.exists(): sys.exit("release already exists")
     d.mkdir(); [shutil.copy(x,d) for x in a[3:] if os.path.isfile(x)]; n=int(time.time()*1000)
-    (d/".meta").write_text(json.dumps({{"id":n,"tag_name":a[2],"draft":False,"published_at":"2026-12-22T00:00:00Z","body":opt("--notes")[0],"author":{{"login":"github-actions[bot]"}}}}))
+    (d/".meta").write_text(json.dumps({{"id":n,"tag_name":a[2],"draft":False,"published_at":"2026-12-22T00:00:00Z","body":opt("--notes")[0],"name":opt("--title")[0],"author":{{"login":"github-actions[bot]"}}}}))
 elif a[1]=="download":
     d=R/a[2]
     if not d.exists(): sys.exit("release not found")
@@ -78,12 +78,12 @@ def zapusk(dija="", sha="", tag="", podija=None, mizh=None, deploy=None, pislia_
     """mizh() — зміна світу, поки чекаємо затвердження; deploy — режим deploy-pages: None | 'vidmova' | 'chastkovo'."""
     nomer[0] += 1; run = T / f"run{nomer[0]}"; run.mkdir(); art = run / "_art"; art.mkdir(); ksha = KSHA
     ctx = {"github.event_name": podija or ("workflow_dispatch" if dija else "push"), "inputs.dija": dija, "inputs.sha": sha, "inputs.tag": tag, "github.token": "x",
-           "github.repository": "em/em", **{f"vars.{k}": v for k, v in VARS.items()}, **{f"secrets.{k}": v for k, v in SECRETS.items()}, "steps.d.outputs.page_url": URL + "/", "github.run_id": nomer[0], **{"vars." + k: "" for k in ("VIDNOVLENNIA", "PISLIA_VIDKATU", "OCHIKUVANI")}, **{"vars." + k: v for k, v in ZM.items()}, "steps.b.outputs.persha": ""}
+           "github.repository": "em/em", **{f"vars.{k}": v for k, v in VARS.items()}, **{f"secrets.{k}": v for k, v in SECRETS.items()}, "steps.d.outputs.page_url": URL + "/", "github.run_id": nomer[0], **{"vars." + k: "" for k in ("VIDNOVLENNIA", "PISLIA_VIDKATU", "OCHIKUVANI")}, **{"vars." + k: v for k, v in ZM.items()}, "steps.b.outputs.persha": "", "steps.v.outputs.revizia": ""}
     stan, zhurnal = {}, []
     for jn, j in W["jobs"].items():
         nd = j.get("needs", []); nd = [nd] if isinstance(nd, str) else nd
         if any(stan.get(x) != "ok" for x in nd) or not umova(j.get("if"), ctx): stan[jn] = "пропущено"; continue
-        if j.get("environment") and mizh: mizh(); ctx.update({"vars." + k: v for k, v in ZM.items()})
+        if j.get("environment") and mizh: mizh()                                  # змінні — ті, що були під час створення запуску
         if vidkhyleno and j.get("environment"): stan[jn] = "відхилено"; continue
         d = run / jn; d.mkdir(); stan[jn] = "ok"
         for st in j["steps"]:
@@ -195,11 +195,14 @@ dodaty({**V1, "status": "vidklykano"}); s, z = zapusk("vidkat", tag=V1["tag"]); 
 r = T / "releases" / V1["tag"]; zb = {x: (r / x).read_bytes() for x in ("sajt.tar.gz", "pasport.json")}; [shutil.copy(T / "releases" / b0 / x, r / x) for x in zb]
 s, z = zapusk("vidkat", tag=V1["tag"]); t(N(), "відкат: архів і паспорт підмінено разом", s["perevirka"] == "СТОП", s, z, "паспорт не той"); [(r / x).write_bytes(y) for x, y in zb.items()]
 (r / "sajt.tar.gz").write_bytes(zb["sajt.tar.gz"][:-200]); s, z = zapusk("vidkat", tag=V1["tag"]); t(N(), "відкат: архів пошкоджено", s["perevirka"] == "СТОП", s, z); (r / "sajt.tar.gz").write_bytes(zb["sajt.tar.gz"])
-def vidkl(): dodaty({**V1, "status": "vidklykano"})
-s, z = zapusk("vidkat", tag=V1["tag"], mizh=vidkl); t(N(), "відкат: дозвіл відкликано, поки чекали затвердження", s["rozghortannia"] == "СТОП", s, z, "відкликано"); dodaty(V1)
+def nazva(tag, x):
+    f = T / "releases" / tag / ".meta"; m = json.loads(f.read_text()); m["name"] = x; f.write_text(json.dumps(m))
+def vidkl(): nazva(V1["tag"], "ВІДКЛИКАНО " + V1["tag"])
+s, z = zapusk("vidkat", tag="vypusk-1-1"); t(N(), "відкат: вигаданий тег", s["perevirka"] == "СТОП", s, z, "немає в реєстрі")
+s, z = zapusk("vidkat", tag=V1["tag"], mizh=vidkl); t(N(), "відкат: дозвіл відкликано, поки чекали затвердження", s["rozghortannia"] == "СТОП", s, z, "відкликано"); nazva(V1["tag"], V1["tag"])
 s, z = zapusk(deploy="chastkovo"); zipsuvaty(); t(N(), "розгорнулося частково", s["rozghortannia"] == "СТОП" and s["zberezhennia"] == "пропущено", s, z)
 s, z = zapusk(podija="schedule"); t(N(), "сайт несправний — плановий випуск зупинено", osnova(s) == NEP, s, z, "живий сайт")
-s, z = zapusk("vidkat", tag=b0); t(N(), "відкат за несправного сайту — на прийняту базу", osnova(s) == VSE and vidb() == v0, s, z); vk = ostannii("vidkat")
+s, z = zapusk("vidkat", tag=b0); t(N(), "відкат за несправного сайту — на прийняту базу", osnova(s) == VSE and vidb() == v0, s, z); vk = ostannii("vidkat"); t(N(), "запис відкату називає відновлену ревізію", riadok()["revizia"] == MAIN, s, z)
 s, z = zapusk(podija="schedule"); t(N(), "після відкату плановий випуск не повертає дефект", osnova(s) == NEP and vidb() == v0, s, z, "останнім був відкат")
 ZM["PISLIA_VIDKATU"] = vk; s, z = zapusk(); t(N(), "після звірки причини власником — новий випуск", osnova(s) == VSE and vidb() == v1, s, z)
 x_ = riadok(status="vidklykano"); dodaty(x_); s, z = zapusk(podija="schedule"); t(N(), "чинну версію відкликано — плановий випуск зупинено", osnova(s) == NEP, s, z, "відкликано")
