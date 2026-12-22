@@ -1,0 +1,22 @@
+# Діагностика прав GITHUB_TOKEN без розгортання: створює й одразу вилучає два пробні Release. Лише judex-test.
+name: Діагностика
+on: {workflow_dispatch: {}}
+permissions: {}
+jobs:
+  proba:
+    if: github.repository == 'prescient-dream/judex-test'
+    runs-on: ubuntu-latest
+    permissions: {contents: write, actions: read, deployments: read, pages: read}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: {path: khab, ref: df42108cdc4b6b8f94a470ab1e3163c6c200f4b0, persist-credentials: false}
+      - env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+        run: |
+          set +e; gh --version | head -1; echo '{"nova":"0"}' > pasport.json; echo x > x; tar -czf sajt.tar.gz x
+          echo "== A: з --target на давнішу ревізію"; gh release create diag-a sajt.tar.gz --prerelease --target 4bfd8762dad6442f21d5615f9444f1d4b63ef455 --notes a; echo "код $?"
+          echo "== B: zapys без --target"; python3 -I khab/tools/pages_oblik.py zapys --typ vypusk --arkhiv sajt.tar.gz --pasport pasport.json --revizia 4bfd8762dad6442f21d5615f9444f1d4b63ef455; echo "код $?"
+          T="vypusk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "== C: читання паспорта"; gh release download "$T" -p pasport.json -O - | sha256sum; sha256sum pasport.json
+          echo "== D: збірка Pages"; gh api "repos/$GH_REPO/pages/builds/latest" --jq '[.status,.commit,.error.message]|@json'; gh api "repos/$GH_REPO/pages/builds?per_page=5" --jq '.[]|[.status,.commit[0:7],.created_at]|@tsv'
+          echo "== E: прибирання"; for t in diag-a "$T"; do gh release delete "$t" --cleanup-tag -y; echo "код $?"; done
+          gh release list

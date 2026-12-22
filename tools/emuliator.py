@@ -39,7 +39,7 @@ if a[1]=="create":
     d=R/a[2]
     if d.exists(): sys.exit("release already exists")
     d.mkdir(); [shutil.copy(x,d) for x in a[3:] if os.path.isfile(x)]; n=int(time.time()*1000)
-    (d/".meta").write_text(json.dumps({{"id":n,"tag_name":a[2],"draft":False,"published_at":"2026-12-22T00:00:00Z","target_commitish":opt("--target")[0],"author":{{"login":"github-actions[bot]"}}}}))
+    (d/".meta").write_text(json.dumps({{"id":n,"tag_name":a[2],"draft":False,"published_at":"2026-12-22T00:00:00Z","body":opt("--notes")[0],"author":{{"login":"github-actions[bot]"}}}}))
 elif a[1]=="download":
     d=R/a[2]
     if not d.exists(): sys.exit("release not found")
