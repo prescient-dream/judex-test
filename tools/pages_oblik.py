@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Облік випусків сайту «Judex»: яку версію опубліковано, що можна відновлювати — ПРОЄКТ, не активовано.
-Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6.2, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
+Автор: В'ячеслав Плескач, 22.12.2026 (редакція 6.3, за висновком аудитора щодо редакції 4). Код 0 — гаразд; 2 — зупинка.
 
 Жодне рішення не спирається на хеш із самого пакета. Два незалежні записи:
   - розгортання середовища github-pages: GitHub створює його для завдання, яке пройшло затвердження; в адресі середовища —
     номер запуску і SHA-256 паспорта (?vypusk=<run_id>&pasport=<sha>);
   - реєстр дозволених відновлень — змінна репозиторію VIDNOVLENNIA (Settings → Variables; push її не змінює): JSON у рядку на випуск:
     {"repo","tag","release_id","pasport","derevo","revizia","zapusk","status":"dozvoleno"|"vidklykano","pidstava"}
+
+GitHub фіксує змінні під час створення запуску (перевірено на judex-test 22.12.2026): зміна VIDNOVLENNIA не діє на запуск, що вже чекає
+затвердження. Тому негайне відкликання — слово ВІДКЛИКАНО в назві Release (читається наново й після затвердження) або Reject.
 
   tsil     --repo <очікуваний> --url <очікувана адреса> [--pages]   репозиторій, адреса Pages, джерело = Actions, є обов'язкове затвердження
   persha   --sha <SHA>                 база ініціалізується лише раз і лише з ревізії, яку Pages справді опублікував
@@ -84,6 +87,8 @@ def dozvolenyi(tag):
     if z["status"] != "dozvoleno":
         raise Stop(f"{tag}: випуск відкликано")
     r = [x for x in relizy() if x["tag_name"] == tag]
+    if r and "ВІДКЛИКАНО" in (r[0].get("name") or "").upper():
+        raise Stop(f"{tag}: випуск відкликано (позначка в назві Release)")
     if len(r) != 1 or z["repo"] != REPO or str(z["release_id"]) != str(r[0]["id"]) or f"Ревізія: {z['revizia']}" not in (r[0].get("body") or "").splitlines() \
             or str(z["zapusk"]) != tag.split("-")[1]:
         raise Stop(f"{tag}: запис реєстру не відповідає Release")
@@ -159,7 +164,8 @@ def baza(a):
         if len(b) != 1:
             raise Stop("підтвердженої бази немає або вона неоднозначна")
         tag, ochik = b[0], dozvolenyi(b[0])["pasport"]
-    if rv.get(tag, {}).get("status") == "vidklykano":
+    nazva = next(r.get("name") or "" for r in rel if r["tag_name"] == tag)
+    if rv.get(tag, {}).get("status") == "vidklykano" or "ВІДКЛИКАНО" in nazva.upper():
         raise Stop(f"{tag}: опубліковану версію відкликано; спершу відкат на іншу допущену")
     if tag.startswith("vidkat-") and (os.environ.get("PISLIA_VIDKATU") or "").strip() != tag:
         raise Stop(f"останнім був відкат {tag}; нові випуски — після звірки причини (змінна PISLIA_VIDKATU)")
@@ -172,6 +178,7 @@ def baza(a):
 def vidkat(a):
     z = dozvolenyi(a.tag)
     zavantazhyty(a.tag, z["pasport"], a.out, z["derevo"])
+    vyvid(revizia=z["revizia"])
     print(f"ЦІЛЬ ВІДКАТУ: {a.tag}")
 
 

@@ -1,4 +1,4 @@
-# Діагностика прав GITHUB_TOKEN без розгортання: створює й одразу вилучає два пробні Release. Лише judex-test.
+# Діагностика без розгортання: чи читається наново позначка ВІДКЛИКАНО в назві Release. Назву повертає. Лише judex-test.
 name: Діагностика
 on: {workflow_dispatch: {}}
 permissions: {}
@@ -6,17 +6,16 @@ jobs:
   proba:
     if: github.repository == 'prescient-dream/judex-test'
     runs-on: ubuntu-latest
-    permissions: {contents: write, actions: read, deployments: read, pages: read}
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
-        with: {path: khab, ref: df42108cdc4b6b8f94a470ab1e3163c6c200f4b0, persist-credentials: false}
-      - env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+        with: {path: khab, ref: 42773ffe5082660ed2029c5a7b6209bb34322925, persist-credentials: false}
+      - env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          T: vypusk-51014930825-2
+          VIDNOVLENNIA: '{"repo": "prescient-dream/judex-test", "tag": "vypusk-51014930825-2", "release_id": 492510678, "pasport": "1ab5f99f852249daaa5deda795ca1d8d4514d343d64744abbfd16212b648f862", "derevo": "eb785fbcf1b42947ff3738b962eb9bd861261dcb7d0c84fd129de8fa6ce7559f", "revizia": "379fa0a1da8e0780f585103381d0993dfeae53bf", "zapusk": 51014930825, "status": "dozvoleno", "pidstava": "діагностика"}'
         run: |
-          set +e; gh --version | head -1; echo '{"nova":"0"}' > pasport.json; echo x > x; tar -czf sajt.tar.gz x
-          echo "== A: з --target на давнішу ревізію"; gh release create diag-a sajt.tar.gz --prerelease --target 4bfd8762dad6442f21d5615f9444f1d4b63ef455 --notes a; echo "код $?"
-          echo "== B: zapys без --target"; python3 -I khab/tools/pages_oblik.py zapys --typ vypusk --arkhiv sajt.tar.gz --pasport pasport.json --revizia 4bfd8762dad6442f21d5615f9444f1d4b63ef455; echo "код $?"
-          T="vypusk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          echo "== C: читання паспорта"; gh release download "$T" -p pasport.json -O - | sha256sum; sha256sum pasport.json
-          echo "== D: збірка Pages"; gh api "repos/$GH_REPO/pages/builds/latest" --jq '[.status,.commit,.error.message]|@json'; gh api "repos/$GH_REPO/pages/builds?per_page=5" --jq '.[]|[.status,.commit[0:7],.created_at]|@tsv'
-          echo "== E: прибирання"; for t in diag-a "$T"; do gh release delete "$t" --cleanup-tag -y; echo "код $?"; done
-          gh release list
+          set +e; d() { python3 -I khab/tools/pages_oblik.py dozvil --tag "$T"; echo "код $?"; }
+          echo "== до"; d; gh release edit "$T" --title "ВІДКЛИКАНО $T" > /dev/null; echo "== позначено"; d
+          gh release edit "$T" --title "$T" > /dev/null; echo "== повернуто"; d
