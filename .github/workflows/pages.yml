@@ -27,7 +27,7 @@ jobs:
     permissions: {contents: write, actions: read, deployments: read, pages: read}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
-        with: {path: khab, ref: "42773ffe5082660ed2029c5a7b6209bb34322925", persist-credentials: false}
+        with: {path: khab, ref: "27904f450b0467f34acaee612959c3339579df7b", persist-credentials: false}
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with: {path: stan, ref: "${{ inputs.sha }}", persist-credentials: false}
       - name: Прийняття чинної версії
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with: {path: kandydat, persist-credentials: false}
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
-        with: {path: khab, ref: "42773ffe5082660ed2029c5a7b6209bb34322925", persist-credentials: false}
+        with: {path: khab, ref: "27904f450b0467f34acaee612959c3339579df7b", persist-credentials: false}
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with: {path: sdi, ref: "dd3f018a13f267f78e087fa86ef16d05a7f53b63", persist-credentials: false}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
@@ -71,7 +71,7 @@ jobs:
           mv b/sajt baza
       - name: С5 і збирання артефакту
         if: inputs.dija != 'vidkat'
-        env: {DZHERELA: '{"k": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/k.json", "d": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/d.json", "vs": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/vs.json", "vk": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/vk.json", "vc": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/vc.json", "cj": "https://raw.githubusercontent.com/prescient-dream/judex-test/42773ffe5082660ed2029c5a7b6209bb34322925/tools/fikstury/dzherela/cj.json"}', DZHERELA_TOKEN: "", OCHIKUVANI: "${{ vars.OCHIKUVANI }}", PERSHA: "${{ steps.b.outputs.persha }}"}
+        env: {DZHERELA: '{"k": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/k.json", "d": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/d.json", "vs": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/vs.json", "vk": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/vk.json", "vc": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/vc.json", "cj": "https://raw.githubusercontent.com/prescient-dream/judex-test/27904f450b0467f34acaee612959c3339579df7b/tools/fikstury/dzherela/cj.json"}', DZHERELA_TOKEN: "", OCHIKUVANI: "${{ vars.OCHIKUVANI }}", PERSHA: "${{ steps.b.outputs.persha }}"}
         run: |
           set -euo pipefail
           python3 -I khab/tools/pages_vorota.py perevirka --opublikovane baza --kandydat kandydat --sha "$GITHUB_SHA" \
@@ -95,6 +95,15 @@ jobs:
         with: {path: artefakt, include-hidden-files: true, retention-days: 30}   # без цього .nojekyll випадає і пакет ≠ перевіреному
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f   # v6
         with: {name: pasport, path: pasport.json, retention-days: 30}
+      # після завантаження пакета: на нього вже не впливає; збій переліку випуску не зупиняє
+      - name: Що змінить випуск — перелік у підсумку запуску, до затвердження
+        if: inputs.dija != 'vidkat'
+        continue-on-error: true
+        timeout-minutes: 5
+        env: {TAG: "${{ steps.b.outputs.tag }}"}
+        run: |
+          if [ -f khab/tools/pages_zminy.py ]; then python3 -I khab/tools/pages_zminy.py --baza baza --artefakt artefakt --tag "$TAG"
+          else echo "Переліку змін немає: у ревізії KHAB_REV ще немає tools/pages_zminy.py — оновіть змінну." >> "$GITHUB_STEP_SUMMARY"; fi
 
   rozghortannia:                                  # кроки виконуються вже ПІСЛЯ затвердження власником
     needs: perevirka
@@ -104,7 +113,7 @@ jobs:
     environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}?vypusk=${{ github.run_id }}&pasport=${{ needs.perevirka.outputs.pasport }}"}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5; лише довірений код звірки
-        with: {path: khab, ref: "42773ffe5082660ed2029c5a7b6209bb34322925", persist-credentials: false}
+        with: {path: khab, ref: "27904f450b0467f34acaee612959c3339579df7b", persist-credentials: false}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
         with: {name: github-pages, path: p}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
@@ -128,7 +137,7 @@ jobs:
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
-        with: {path: khab, ref: "42773ffe5082660ed2029c5a7b6209bb34322925", persist-credentials: false}
+        with: {path: khab, ref: "27904f450b0467f34acaee612959c3339579df7b", persist-credentials: false}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
         with: {name: github-pages, path: p}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7
