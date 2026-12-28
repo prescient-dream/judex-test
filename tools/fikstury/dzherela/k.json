@@ -1,6 +1,47 @@
 {
 "rishennia": [
 {
+"id": "SYN-k-28",
+"court": "RO",
+"country": "Румунія",
+"court_name": "Синтетичний текст court_name 0",
+"date": "2025-08-01",
+"published": "Синтетичний текст published 0",
+"number": "Синтетичний номер 28.12.2026",
+"kind_uk": "Синтетичний текст kind_uk 0",
+"title_uk": "Синтетичний текст title_uk 0",
+"act_uk": "Синтетичний текст act_uk 0",
+"result": "неконституційний",
+"summary_uk": "Синтетичний текст summary_uk 0",
+"operative_uk": "Синтетичний текст operative_uk 0",
+"keywords_uk": [
+"Синтетичний текст keywords_uk 0.0",
+"Синтетичний текст keywords_uk 0.1",
+"Синтетичний текст keywords_uk 0.2",
+"Синтетичний текст keywords_uk 0.3",
+"Синтетичний текст keywords_uk 0.4",
+"Синтетичний текст keywords_uk 0.5",
+"Синтетичний текст keywords_uk 0.6"
+],
+"kategorii": [
+"Судоустрій і доступ до правосуддя"
+],
+"url": "https://example.invalid/url/0",
+"doc_url": "https://example.invalid/doc_url/0",
+"lang": "Синтетичний текст lang 0",
+"lang_name": "Синтетичний текст lang_name 0",
+"official": true,
+"note": "Синтетичний текст note 0",
+"added": "Синтетичний текст added 0",
+"added_run": "Синтетичний текст added_run 0",
+"words": 311,
+"pryntsypy": [
+"Рівність і заборона дискримінації",
+"Правова визначеність і якість закону",
+"Справедливий суд і доступ до суду"
+]
+},
+{
 "id": "SYN-k-0",
 "court": "RO",
 "country": "Румунія",
@@ -93,7 +134,7 @@
 "title_uk": "Синтетичний текст title_uk 2",
 "act_uk": "Синтетичний текст act_uk 2",
 "result": "частково неконституційний",
-"summary_uk": "Синтетичний текст summary_uk 2",
+"summary_uk": "Синтетичний текст summary_uk 0 (змінено 28.12.2026)",
 "operative_uk": "Синтетичний текст operative_uk 2",
 "keywords_uk": [
 "Синтетичний текст keywords_uk 2.0",
@@ -125,7 +166,7 @@
 "updated": "2026-12-19",
 "since": "2026-06-01",
 "last_run": "2026-12-18",
-"count": 352,
+"count": 4,
 "author": "В'ячеслав Плескач"
 }
 }
